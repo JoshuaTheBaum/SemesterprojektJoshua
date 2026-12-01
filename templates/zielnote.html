@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Zielnoten-Rechner: {{ modul.name }}</h1>
+
+{% if fehler %}
+<p><strong>{{ fehler }}</strong></p>
+{% endif %}
+
+<form action="{{ url_for('zielnote_berechnen', id=modul.id) }}" method="post">
+    <p>
+        Wunschnote für das Modul:<br>
+        <input type="number" name="wunschnote" value="{{ wunschnote }}"
+               min="1" max="6" step="0.1" required>
+    </p>
+    <input type="submit" value="Berechnen">
+</form>
+
+{% if ergebnis %}
+<h2>Ergebnis</h2>
+<p>{{ ergebnis.meldung }}</p>
+{% endif %}
+
+<p><a href="{{ url_for('modul_ansicht', id=modul.id) }}">Zurück zum Modul</a></p>
+{% endblock %}

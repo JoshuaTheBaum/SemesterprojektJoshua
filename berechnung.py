@@ -69,3 +69,39 @@ def kennzahlen(zeilen):
         "nicht_bestanden": nicht_bestanden,
         "offen": offen,
     }
+
+
+
+def zielnote(nachweise, wunschnote):
+    """Berechnet, welche Note in den offenen Leistungsnachweisen nötig ist,
+    um die Wunschnote im Modul zu erreichen.
+
+    Gibt ein Dict mit 'note' (benötigter Schnitt oder None) und 'meldung' zurück.
+    """
+    summe_gewicht = 0
+    offenes_gewicht = 0
+    erreicht = 0
+    for n in nachweise:
+        summe_gewicht = summe_gewicht + n.gewicht
+        if n.note is None:
+            offenes_gewicht = offenes_gewicht + n.gewicht
+        else:
+            erreicht = erreicht + n.note * n.gewicht
+
+    if summe_gewicht != 100:
+        return {"note": None, "meldung": "Die Gewichtungen ergeben noch nicht 100 %."}
+    if offenes_gewicht == 0:
+        return {"note": None, "meldung": "Alle Noten sind bereits eingetragen."}
+
+    # Wunschnote * 100 = erreichte Punkte + benötigte Note * offenes Gewicht
+    benoetigt = round((wunschnote * 100 - erreicht) / offenes_gewicht, 2)
+
+    if benoetigt > 6:
+        # Bestmögliche Modulnote: in allen offenen Leistungsnachweisen eine 6
+        maximal = round((erreicht + 6 * offenes_gewicht) / 100, 2)
+        meldung = f"Die Wunschnote ist nicht mehr erreichbar. Maximal erreichbar ist eine {maximal}."
+    elif benoetigt < 1:
+        meldung = "Die Wunschnote ist bereits sicher erreicht."
+    else:
+        meldung = f"Du brauchst im Schnitt eine {benoetigt} in den offenen Leistungsnachweisen."
+    return {"note": benoetigt, "meldung": meldung}

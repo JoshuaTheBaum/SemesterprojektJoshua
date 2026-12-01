@@ -283,6 +283,43 @@ def nachweis_loeschen(id):
         session.commit()
     return redirect(url_for("modul_ansicht", id=modul_id))
 
+@app.route("/modul/<int:id>/zielnote")
+def zielnote_formular(id):
+    """Zeigt den Zielnoten-Rechner für ein Modul."""
+    with Session() as session:
+        modul = session.query(Modul).filter(Modul.id == id).first()
+        if modul is None:
+            return "Modul nicht gefunden", 404
+        return render_template("zielnote.html", modul=modul, wunschnote="",
+                               ergebnis=None, fehler=None)
+
+
+@app.route("/modul/<int:id>/zielnote", methods=["POST"])
+def zielnote_berechnen(id):
+    """Berechnet die benötigte Note für die eingegebene Wunschnote."""
+    wunsch_text = request.form["wunschnote"].strip()
+
+    with Session() as session:
+        modul = session.query(Modul).filter(Modul.id == id).first()
+        if modul is None:
+            return "Modul nicht gefunden", 404
+
+        # Eingabe prüfen (Sanitizing)
+        if wunsch_text == "":
+            return render_template("zielnote.html", modul=modul, wunschnote="",
+                                   ergebnis=None, fehler="Bitte eine Wunschnote eingeben.")
+        wunschnote = float(wunsch_text)
+        if wunschnote < 1 or wunschnote > 6:
+            return render_template("zielnote.html", modul=modul, wunschnote=wunsch_text,
+                                   ergebnis=None,
+                                   fehler="Die Wunschnote muss zwischen 1 und 6 liegen.")
+
+        nachweise = session.query(Leistungsnachweis).filter(
+            Leistungsnachweis.modul_id == id).all()
+        ergebnis = berechnung.zielnote(nachweise, wunschnote)
+        return render_template("zielnote.html", modul=modul, wunschnote=wunsch_text,
+                               ergebnis=ergebnis, fehler=None)
+
 @app.errorhandler(404)
 def not_found(error):
     """Fehlerseite für unbekannte Adressen."""
