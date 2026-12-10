@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Auswertungen</h1>
+
+{% if plot_noten %}
+<div>{{ plot_noten | safe }}</div>
+{% else %}
+<p>Noch keine Modulnoten vorhanden.</p>
+{% endif %}
+
+<div>{{ plot_status | safe }}</div>
+{% endblock %}

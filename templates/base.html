@@ -6,7 +6,8 @@
 </head>
 <body>
     <nav>
-        <a href="{{ url_for('index') }}">Dashboard</a>
+        <a href="{{ url_for('index') }}">Dashboard</a> |
+        <a href="{{ url_for('auswertung') }}">Auswertungen</a>
     </nav>
     <main>
         {% block content %}{% endblock %}

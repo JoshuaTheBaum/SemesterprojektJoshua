@@ -28,6 +28,12 @@
     </tr>
 </table>
 
+{% if plot %}
+<div id="figure">{{ plot | safe }}</div>
+{% else %}
+<p>Noch keine Noten für ein Diagramm vorhanden.</p>
+{% endif %}
+
 <h2>Semester</h2>
 <ul>
     {% for s in semester %}

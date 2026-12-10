@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect, url_for
 from models import Session, Semester, Modul, Leistungsnachweis
 import daten
 import berechnung
+import diagramme
 
 app = Flask(__name__)
 daten.beispieldaten_einfuegen()
@@ -37,14 +38,30 @@ def modul_pruefen(name, ects_text):
 
 @app.route("/")
 def index():
-    """Dashboard mit Kennzahlen und Liste aller Semester."""
+    """Dashboard mit Kennzahlen, Diagramm der Semesterschnitte und Liste aller Semester."""
     with Session() as session:
         alle_semester = session.query(Semester).order_by(Semester.id).all()
         alle_module = session.query(Modul).all()
 
         zeilen = zeilen_erstellen(session, alle_module)
         k = berechnung.kennzahlen(zeilen)
-        return render_template("index.html", semester=alle_semester, k=k)
+
+        # Semesterschnitte für das Diagramm sammeln (nur Semester mit Noten)
+        namen = []
+        schnitte = []
+        for s in alle_semester:
+            module_liste = session.query(Modul).filter(Modul.semester_id == s.id).all()
+            schnitt = berechnung.semesterschnitt(zeilen_erstellen(session, module_liste))
+            if schnitt is not None:
+                namen.append(s.name)
+                schnitte.append(schnitt)
+
+        plot = None
+        if len(namen) > 0:
+            plot = diagramme.balkendiagramm(namen, schnitte, "Notenentwicklung",
+                                            "Semester", "Semesterschnitt")
+
+        return render_template("index.html", semester=alle_semester, k=k, plot=plot)
 
 
 @app.route("/semester/<int:id>")
@@ -148,6 +165,7 @@ def modul_loeschen(id):
         session.query(Modul).filter(Modul.id == id).delete()
         session.commit()
     return redirect(url_for("semester_ansicht", id=semester_id))
+
 
 def summe_andere_gewichte(session, modul_id, ausser_id):
     """Summiert die Gewichtungen aller Leistungsnachweise eines Moduls.
@@ -283,6 +301,7 @@ def nachweis_loeschen(id):
         session.commit()
     return redirect(url_for("modul_ansicht", id=modul_id))
 
+
 @app.route("/modul/<int:id>/zielnote")
 def zielnote_formular(id):
     """Zeigt den Zielnoten-Rechner für ein Modul."""
@@ -319,6 +338,38 @@ def zielnote_berechnen(id):
         ergebnis = berechnung.zielnote(nachweise, wunschnote)
         return render_template("zielnote.html", modul=modul, wunschnote=wunsch_text,
                                ergebnis=ergebnis, fehler=None)
+
+
+@app.route("/auswertung")
+def auswertung():
+    """Auswertungsseite mit Diagrammen zu Modulnoten und Modulstatus."""
+    with Session() as session:
+        alle_module = session.query(Modul).order_by(Modul.semester_id).all()
+        zeilen = zeilen_erstellen(session, alle_module)
+
+        # Modulnoten im Vergleich: nur Module, die schon eine Note haben
+        namen = []
+        noten = []
+        for z in zeilen:
+            if z["note"] is not None:
+                namen.append(z["modul"].name)
+                noten.append(z["note"])
+
+        plot_noten = None
+        if len(namen) > 0:
+            plot_noten = diagramme.balkendiagramm(namen, noten, "Modulnoten im Vergleich",
+                                                  "Modul", "Note")
+
+        # Anzahl Module pro Status
+        k = berechnung.kennzahlen(zeilen)
+        plot_status = diagramme.balkendiagramm(
+            ["bestanden", "nicht bestanden", "offen"],
+            [k["bestanden"], k["nicht_bestanden"], k["offen"]],
+            "Module nach Status", "Status", "Anzahl Module")
+
+        return render_template("auswertung.html", plot_noten=plot_noten,
+                               plot_status=plot_status)
+
 
 @app.errorhandler(404)
 def not_found(error):
