@@ -1,3 +1,5 @@
+"""Erstellt Diagramme mit Plotly als HTML-Snippets für die Templates."""
+
 import plotly.express as px
 
 

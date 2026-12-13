@@ -1,3 +1,8 @@
+"""GradeView – Flask-Webapplikation zur persönlichen Notenübersicht.
+
+Enthält alle Routen der App: Dashboard, Semester- und Modulansicht,
+Formulare zum Erfassen/Bearbeiten/Löschen, Zielnoten-Rechner und Auswertungen.
+"""
 from flask import Flask, render_template, request, redirect, url_for
 from models import Session, Semester, Modul, Leistungsnachweis
 import daten
@@ -36,6 +41,18 @@ def modul_pruefen(name, ects_text):
     return None
 
 
+def semester_existiert(id):
+    """Prüft, ob es ein Semester mit dieser id gibt."""
+    with Session() as session:
+        return session.query(Semester).filter(Semester.id == id).first() is not None
+
+
+def modul_existiert(id):
+    """Prüft, ob es ein Modul mit dieser id gibt."""
+    with Session() as session:
+        return session.query(Modul).filter(Modul.id == id).first() is not None
+
+
 @app.route("/")
 def index():
     """Dashboard mit Semester-Kacheln, Kennzahlen und Diagramm der Semesterschnitte."""
@@ -72,7 +89,7 @@ def semester_ansicht(id):
     with Session() as session:
         gefunden = session.query(Semester).filter(Semester.id == id).first()
         if gefunden is None:
-            return "Semester nicht gefunden", 404
+            return render_template("fehler.html", meldung="Semester nicht gefunden"), 404
 
         module_liste = session.query(Modul).filter(Modul.semester_id == id).all()
         zeilen = zeilen_erstellen(session, module_liste)
@@ -87,7 +104,7 @@ def modul_ansicht(id):
     with Session() as session:
         modul = session.query(Modul).filter(Modul.id == id).first()
         if modul is None:
-            return "Modul nicht gefunden", 404
+            return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
 
         nachweise = session.query(Leistungsnachweis).filter(
             Leistungsnachweis.modul_id == id).all()
@@ -99,14 +116,21 @@ def modul_ansicht(id):
 @app.route("/semester/<int:id>/modul/neu")
 def modul_neu(id):
     """Zeigt das leere Formular für ein neues Modul."""
+    if not semester_existiert(id):
+        return render_template("fehler.html", meldung="Semester nicht gefunden"), 404
+
     return render_template("modul_formular.html", titel="Neues Modul",
                            aktion=url_for("modul_neu_speichern", id=id),
+                           zurueck=url_for("semester_ansicht", id=id),
                            name="", ects=4, fehler=None)
 
 
 @app.route("/semester/<int:id>/modul/neu", methods=["POST"])
 def modul_neu_speichern(id):
     """Speichert ein neues Modul im Semester."""
+    if not semester_existiert(id):
+        return render_template("fehler.html", meldung="Semester nicht gefunden"), 404
+
     name = request.form["name"].strip()
     ects_text = request.form["ects"].strip()
 
@@ -114,6 +138,7 @@ def modul_neu_speichern(id):
     if fehler is not None:
         return render_template("modul_formular.html", titel="Neues Modul",
                                aktion=url_for("modul_neu_speichern", id=id),
+                               zurueck=url_for("semester_ansicht", id=id),
                                name=name, ects=ects_text, fehler=fehler)
 
     with Session() as session:
@@ -128,9 +153,10 @@ def modul_bearbeiten(id):
     with Session() as session:
         modul = session.query(Modul).filter(Modul.id == id).first()
         if modul is None:
-            return "Modul nicht gefunden", 404
+            return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
         return render_template("modul_formular.html", titel="Modul bearbeiten",
                                aktion=url_for("modul_bearbeiten_speichern", id=id),
+                               zurueck=url_for("modul_ansicht", id=id),
                                name=modul.name, ects=modul.ects, fehler=None)
 
 
@@ -144,6 +170,7 @@ def modul_bearbeiten_speichern(id):
     if fehler is not None:
         return render_template("modul_formular.html", titel="Modul bearbeiten",
                                aktion=url_for("modul_bearbeiten_speichern", id=id),
+                               zurueck=url_for("modul_ansicht", id=id),
                                name=name, ects=ects_text, fehler=fehler)
 
     with Session() as session:
@@ -159,7 +186,7 @@ def modul_loeschen(id):
     with Session() as session:
         modul = session.query(Modul).filter(Modul.id == id).first()
         if modul is None:
-            return "Modul nicht gefunden", 404
+            return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
         semester_id = modul.semester_id
 
         session.query(Leistungsnachweis).filter(
@@ -217,14 +244,21 @@ def note_umwandeln(note_text):
 @app.route("/modul/<int:id>/nachweis/neu")
 def nachweis_neu(id):
     """Zeigt das leere Formular für einen neuen Leistungsnachweis."""
+    if not modul_existiert(id):
+        return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
+
     return render_template("nachweis_formular.html", titel="Neuer Leistungsnachweis",
                            aktion=url_for("nachweis_neu_speichern", id=id),
+                           zurueck=url_for("modul_ansicht", id=id),
                            name="", gewicht="", note="", fehler=None)
 
 
 @app.route("/modul/<int:id>/nachweis/neu", methods=["POST"])
 def nachweis_neu_speichern(id):
     """Speichert einen neuen Leistungsnachweis im Modul."""
+    if not modul_existiert(id):
+        return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
+
     name = request.form["name"].strip()
     gewicht_text = request.form["gewicht"].strip()
     note_text = request.form["note"].strip()
@@ -235,6 +269,7 @@ def nachweis_neu_speichern(id):
         if fehler is not None:
             return render_template("nachweis_formular.html", titel="Neuer Leistungsnachweis",
                                    aktion=url_for("nachweis_neu_speichern", id=id),
+                                   zurueck=url_for("modul_ansicht", id=id),
                                    name=name, gewicht=gewicht_text, note=note_text,
                                    fehler=fehler)
 
@@ -250,7 +285,7 @@ def nachweis_bearbeiten(id):
     with Session() as session:
         nachweis = session.query(Leistungsnachweis).filter(Leistungsnachweis.id == id).first()
         if nachweis is None:
-            return "Leistungsnachweis nicht gefunden", 404
+            return render_template("fehler.html", meldung="Leistungsnachweis nicht gefunden"), 404
 
         # Offene Note als leeres Feld anzeigen statt "None"
         note = ""
@@ -259,6 +294,7 @@ def nachweis_bearbeiten(id):
 
         return render_template("nachweis_formular.html", titel="Leistungsnachweis bearbeiten",
                                aktion=url_for("nachweis_bearbeiten_speichern", id=id),
+                               zurueck=url_for("modul_ansicht", id=nachweis.modul_id),
                                name=nachweis.name, gewicht=nachweis.gewicht, note=note,
                                fehler=None)
 
@@ -273,7 +309,7 @@ def nachweis_bearbeiten_speichern(id):
     with Session() as session:
         nachweis = session.query(Leistungsnachweis).filter(Leistungsnachweis.id == id).first()
         if nachweis is None:
-            return "Leistungsnachweis nicht gefunden", 404
+            return render_template("fehler.html", meldung="Leistungsnachweis nicht gefunden"), 404
         modul_id = nachweis.modul_id
 
         andere = summe_andere_gewichte(session, modul_id, id)
@@ -281,6 +317,7 @@ def nachweis_bearbeiten_speichern(id):
         if fehler is not None:
             return render_template("nachweis_formular.html", titel="Leistungsnachweis bearbeiten",
                                    aktion=url_for("nachweis_bearbeiten_speichern", id=id),
+                                   zurueck=url_for("modul_ansicht", id=nachweis.modul_id),
                                    name=name, gewicht=gewicht_text, note=note_text,
                                    fehler=fehler)
 
@@ -296,7 +333,7 @@ def nachweis_loeschen(id):
     with Session() as session:
         nachweis = session.query(Leistungsnachweis).filter(Leistungsnachweis.id == id).first()
         if nachweis is None:
-            return "Leistungsnachweis nicht gefunden", 404
+            return render_template("fehler.html", meldung="Leistungsnachweis nicht gefunden"), 404
         modul_id = nachweis.modul_id
 
         session.query(Leistungsnachweis).filter(Leistungsnachweis.id == id).delete()
@@ -310,7 +347,7 @@ def zielnote_formular(id):
     with Session() as session:
         modul = session.query(Modul).filter(Modul.id == id).first()
         if modul is None:
-            return "Modul nicht gefunden", 404
+            return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
         return render_template("zielnote.html", modul=modul, wunschnote="",
                                ergebnis=None, fehler=None)
 
@@ -323,7 +360,7 @@ def zielnote_berechnen(id):
     with Session() as session:
         modul = session.query(Modul).filter(Modul.id == id).first()
         if modul is None:
-            return "Modul nicht gefunden", 404
+            return render_template("fehler.html", meldung="Modul nicht gefunden"), 404
 
         # Eingabe prüfen (Sanitizing)
         if wunsch_text == "":
@@ -376,7 +413,7 @@ def auswertung():
 @app.errorhandler(404)
 def not_found(error):
     """Fehlerseite für unbekannte Adressen."""
-    return "Seite nicht gefunden", 404
+    return render_template("fehler.html", meldung="Seite nicht gefunden"), 404
 
 
 if __name__ == "__main__":

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Nicht gefunden</h1>
+<p class="fehler">{{ meldung }}</p>
+<p><a href="{{ url_for('index') }}">Zurück zum Dashboard</a></p>
+{% endblock %}

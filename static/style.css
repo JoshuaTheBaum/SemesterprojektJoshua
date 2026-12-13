@@ -187,3 +187,8 @@ footer {
     font-size: 0.9em;
     margin-bottom: 32px;
 }
+
+/* Abbrechen-Link neben dem Speichern-Knopf */
+.abbrechen {
+    margin-left: 12px;
+}

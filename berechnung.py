@@ -1,3 +1,6 @@
+"""Berechnungen für GradeView: Modulnote, Status, Schnitte, Kennzahlen und Zielnote."""
+
+
 def modulnote(nachweise):
     """Berechnet die gewichtete Modulnote.
 
@@ -43,9 +46,9 @@ def semesterschnitt(zeilen):
     return round(summe_noten / summe_ects, 2)
 
 
-
 def kennzahlen(zeilen):
     """Berechnet die Kennzahlen für das Dashboard.
+
     Gibt ein Dict mit Gesamtschnitt, gesammelten ECTS und der Anzahl
     bestandener, nicht bestandener und offener Module zurück.
     """
@@ -69,7 +72,6 @@ def kennzahlen(zeilen):
         "nicht_bestanden": nicht_bestanden,
         "offen": offen,
     }
-
 
 
 def zielnote(nachweise, wunschnote):

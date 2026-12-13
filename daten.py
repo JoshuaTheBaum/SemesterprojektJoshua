@@ -1,3 +1,5 @@
+"""Beispieldaten für GradeView und Funktion zum Einfügen in die leere Datenbank."""
+
 from models import Session, Semester, Modul, Leistungsnachweis
 
 semester = [
