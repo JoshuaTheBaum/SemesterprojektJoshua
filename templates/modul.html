@@ -3,6 +3,8 @@
 {% block content %}
 <h1>{{ modul.name }}</h1>
 <p>ECTS: {{ modul.ects }}</p>
+
+<!-- Modulnote und farbiger Status -->
 <p>
     Modulnote:
     {% if note is none %}noch nicht berechenbar{% else %}<strong>{{ note }}</strong>{% endif %}
@@ -17,6 +19,7 @@
     {% endif %}
 </p>
 
+<!-- Leistungsnachweise mit Aktionen zum Bearbeiten und Löschen -->
 <table>
     <tr>
         <th>Leistungsnachweis</th>
@@ -45,11 +48,13 @@
     {% endfor %}
 </table>
 
+<!-- Aktionen für das ganze Modul -->
 <p><a href="{{ url_for('nachweis_neu', id=modul.id) }}">Leistungsnachweis hinzufügen</a></p>
 <p><a href="{{ url_for('zielnote_formular', id=modul.id) }}">Zielnoten-Rechner</a></p>
 
 <p><a href="{{ url_for('modul_bearbeiten', id=modul.id) }}">Modul bearbeiten</a></p>
 
+<!-- Löschen über ein POST-Formular, damit nicht schon ein Link etwas löscht -->
 <form action="{{ url_for('modul_loeschen', id=modul.id) }}" method="post">
     <input type="submit" value="Modul löschen">
 </form>

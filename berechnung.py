@@ -9,12 +9,15 @@ def modulnote(nachweise):
     """
     summe_gewicht = 0
     summe_noten = 0
+
+    # Gewichtete Noten zusammenzählen; ist eine Note noch offen, gibt es keine Modulnote
     for n in nachweise:
         if n.note is None:
             return None
         summe_gewicht = summe_gewicht + n.gewicht
         summe_noten = summe_noten + n.note * n.gewicht
 
+    # Nur bei vollständiger Gewichtung (100 %) ist die Modulnote aussagekräftig
     if summe_gewicht != 100:
         return None
     return round(summe_noten / 100, 2)
@@ -36,11 +39,14 @@ def semesterschnitt(zeilen):
     """
     summe_ects = 0
     summe_noten = 0
+
+    # Nur Module mit Note zählen; jede Note wird mit den ECTS des Moduls gewichtet
     for z in zeilen:
         if z["note"] is not None:
             summe_ects = summe_ects + z["modul"].ects
             summe_noten = summe_noten + z["note"] * z["modul"].ects
 
+    # Ohne benotete Module gibt es keinen Schnitt
     if summe_ects == 0:
         return None
     return round(summe_noten / summe_ects, 2)
@@ -56,6 +62,8 @@ def kennzahlen(zeilen):
     bestanden = 0
     nicht_bestanden = 0
     offen = 0
+
+    # Module nach Status zählen; ECTS gibt es nur für bestandene Module
     for z in zeilen:
         if z["status"] == "bestanden":
             bestanden = bestanden + 1
@@ -65,6 +73,7 @@ def kennzahlen(zeilen):
         else:
             offen = offen + 1
 
+    # Der Gesamtschnitt ist der ECTS-gewichtete Schnitt über alle Module
     return {
         "schnitt": semesterschnitt(zeilen),
         "ects": ects,
@@ -75,14 +84,15 @@ def kennzahlen(zeilen):
 
 
 def zielnote(nachweise, wunschnote):
-    """Berechnet, welche Note in den offenen Leistungsnachweisen nötig ist,
-    um die Wunschnote im Modul zu erreichen.
+    """Berechnet die nötige Note in den offenen Leistungsnachweisen für eine Wunschnote.
 
     Gibt ein Dict mit 'note' (benötigter Schnitt oder None) und 'meldung' zurück.
     """
     summe_gewicht = 0
     offenes_gewicht = 0
     erreicht = 0
+
+    # Gesamtgewicht, offenes Gewicht und bereits erreichte (gewichtete) Punkte bestimmen
     for n in nachweise:
         summe_gewicht = summe_gewicht + n.gewicht
         if n.note is None:
@@ -90,6 +100,7 @@ def zielnote(nachweise, wunschnote):
         else:
             erreicht = erreicht + n.note * n.gewicht
 
+    # Ohne vollständige Gewichtung oder ohne offene Nachweise lässt sich nichts berechnen
     if summe_gewicht != 100:
         return {"note": None, "meldung": "Die Gewichtungen ergeben noch nicht 100 %."}
     if offenes_gewicht == 0:
@@ -98,10 +109,12 @@ def zielnote(nachweise, wunschnote):
     # Wunschnote * 100 = erreichte Punkte + benötigte Note * offenes Gewicht
     benoetigt = round((wunschnote * 100 - erreicht) / offenes_gewicht, 2)
 
+    # Ergebnis einordnen: über 6 nicht mehr erreichbar, unter 1 bereits sicher
     if benoetigt > 6:
         # Bestmögliche Modulnote: in allen offenen Leistungsnachweisen eine 6
         maximal = round((erreicht + 6 * offenes_gewicht) / 100, 2)
-        meldung = f"Die Wunschnote ist nicht mehr erreichbar. Maximal erreichbar ist eine {maximal}."
+        meldung = ("Die Wunschnote ist nicht mehr erreichbar. "
+                   f"Maximal erreichbar ist eine {maximal}.")
     elif benoetigt < 1:
         meldung = "Die Wunschnote ist bereits sicher erreicht."
     else:

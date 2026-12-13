@@ -2,6 +2,7 @@
 
 from models import Session, Semester, Modul, Leistungsnachweis
 
+# Beispieldaten als Listen von Dicts (Studienplan Digital Business Management)
 semester = [
     {"id": 1, "name": "1. Semester"},
     {"id": 2, "name": "2. Semester"},
@@ -13,6 +14,7 @@ semester = [
     {"id": 8, "name": "8. Semester"},
 ]
 
+# Alle Module mit 4 ECTS, die Bachelor Thesis mit 12 ECTS
 module = [
     {"id": 1, "name": "Wissenschaftliches Arbeiten", "ects": 4, "semester_id": 1},
     {"id": 2, "name": "Mathematik", "ects": 4, "semester_id": 1},
@@ -55,6 +57,7 @@ module = [
     {"id": 39, "name": "Bachelor Thesis", "ects": 12, "semester_id": 8},
 ]
 
+# Einige Beispielnoten zum Testen; None = Note noch offen
 nachweise = [
     {"id": 1, "name": "Prüfung", "gewicht": 100, "note": 4.5, "modul_id": 2},
     {"id": 2, "name": "Prüfung", "gewicht": 60, "note": 5.0, "modul_id": 13},
@@ -74,6 +77,7 @@ def beispieldaten_einfuegen():
         if session.query(Semester).first() is not None:
             return
 
+        # Dicts in Objekte der Datenklassen umwandeln
         objekte = []
         for s in semester:
             objekte.append(Semester(id=s["id"], name=s["name"]))
@@ -85,5 +89,6 @@ def beispieldaten_einfuegen():
                                              gewicht=n["gewicht"], note=n["note"],
                                              modul_id=n["modul_id"]))
 
+        # Alle Objekte auf einmal speichern
         session.add_all(objekte)
         session.commit()

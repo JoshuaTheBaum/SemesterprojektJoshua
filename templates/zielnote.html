@@ -7,6 +7,7 @@
 <p class="fehler">{{ fehler }}</p>
 {% endif %}
 
+<!-- Wunschnote eingeben und per POST berechnen lassen -->
 <form action="{{ url_for('zielnote_berechnen', id=modul.id) }}" method="post">
     <p>
         Wunschnote für das Modul:<br>
@@ -16,6 +17,7 @@
     <input type="submit" value="Berechnen">
 </form>
 
+<!-- Ergebnis erst nach dem Berechnen anzeigen -->
 {% if ergebnis %}
 <h2>Ergebnis</h2>
 <p>{{ ergebnis.meldung }}</p>

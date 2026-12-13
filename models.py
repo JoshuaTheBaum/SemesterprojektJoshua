@@ -27,16 +27,19 @@ class Modul(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String)
     ects = Column(Integer)
+    # Verknüpfung zum Semester über dessen id (ohne ForeignKey)
     semester_id = Column(Integer)
 
 
 class Leistungsnachweis(Base):
-    """Datenklasse für die Tabelle 'leistungsnachweise'. Die Note ist leer, solange offen."""
+    """Datenklasse für die Tabelle 'leistungsnachweise'."""
     __tablename__ = "leistungsnachweise"
     id = Column(Integer, primary_key=True)
     name = Column(String)
     gewicht = Column(Integer)
+    # None (leer), solange die Note noch offen ist
     note = Column(Float)
+    # Verknüpfung zum Modul über dessen id (ohne ForeignKey)
     modul_id = Column(Integer)
 
 

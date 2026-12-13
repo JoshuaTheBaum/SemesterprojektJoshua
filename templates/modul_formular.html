@@ -3,10 +3,12 @@
 {% block content %}
 <h1>{{ titel }}</h1>
 
+<!-- Fehlermeldung aus der Eingabeprüfung -->
 {% if fehler %}
 <p class="fehler">{{ fehler }}</p>
 {% endif %}
 
+<!-- Dasselbe Formular für Neu und Bearbeiten; 'aktion' bestimmt, wohin gespeichert wird -->
 <form action="{{ aktion }}" method="post">
     <p>
         Name:<br>

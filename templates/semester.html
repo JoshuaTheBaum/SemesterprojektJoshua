@@ -3,6 +3,7 @@
 {% block content %}
 <h1>{{ semester.name }}</h1>
 
+<!-- Module des Semesters mit Note und Status; Noten unter 4 rot -->
 <table>
     <tr>
         <th>Modul</th>
@@ -25,6 +26,7 @@
                 {% endif %}
             {% endif %}
         </td>
+        <!-- Status farbig: drei Fälle, darum if/else verschachtelt (Folie 04 kennt kein elif) -->
         <td>
             {% if z.status == "bestanden" %}
                 <span class="badge bestanden">bestanden</span>
@@ -40,6 +42,7 @@
     {% endfor %}
 </table>
 
+<!-- ECTS-gewichteter Schnitt der benoteten Module -->
 <p>
     Semesterschnitt:
     {% if schnitt is none %}noch keine Noten{% else %}<strong>{{ schnitt }}</strong>{% endif %}

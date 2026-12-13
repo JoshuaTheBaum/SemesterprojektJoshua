@@ -3,16 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}GradeView{% endblock %}</title>
+    <!-- Eigenes Stylesheet aus dem Ordner static (Folie 03) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+    <!-- Navigation: auf jeder Seite gleich -->
     <nav>
         <a href="{{ url_for('index') }}">Dashboard</a>
         <a href="{{ url_for('auswertung') }}">Auswertungen</a>
     </nav>
+
+    <!-- Hier fügt jede Seite ihren eigenen Inhalt ein (block content) -->
     <main>
         {% block content %}{% endblock %}
     </main>
+
+    <!-- Fusszeile -->
     <footer>
         {% block footer %}GradeView – Semesterprojekt Programmieren 2, FHGR{% endblock %}
     </footer>
