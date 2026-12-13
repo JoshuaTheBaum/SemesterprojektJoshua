@@ -5,6 +5,10 @@ semester = [
     {"id": 2, "name": "2. Semester"},
     {"id": 3, "name": "3. Semester"},
     {"id": 4, "name": "4. Semester"},
+    {"id": 5, "name": "5. Semester"},
+    {"id": 6, "name": "6. Semester"},
+    {"id": 7, "name": "7. Semester"},
+    {"id": 8, "name": "8. Semester"},
 ]
 
 module = [
@@ -27,6 +31,26 @@ module = [
     {"id": 17, "name": "Requirements Engineering", "ects": 4, "semester_id": 4},
     {"id": 18, "name": "Programmierung 2", "ects": 4, "semester_id": 4},
     {"id": 19, "name": "Projektmanagement", "ects": 4, "semester_id": 4},
+    {"id": 20, "name": "Datenbankmanagementsysteme", "ects": 4, "semester_id": 5},
+    {"id": 21, "name": "Human Computer Interaction", "ects": 4, "semester_id": 5},
+    {"id": 22, "name": "Wahlpflichtmodul 1", "ects": 4, "semester_id": 5},
+    {"id": 23, "name": "Wahlpflichtmodul 2", "ects": 4, "semester_id": 5},
+    {"id": 24, "name": "Wahlpflichtmodul 3", "ects": 4, "semester_id": 5},
+    {"id": 25, "name": "Markt- und Sozialforschung", "ects": 4, "semester_id": 6},
+    {"id": 26, "name": "Business Intelligence", "ects": 4, "semester_id": 6},
+    {"id": 27, "name": "Agiles Projektmanagement", "ects": 4, "semester_id": 6},
+    {"id": 28, "name": "Wahlpflichtmodul 4", "ects": 4, "semester_id": 6},
+    {"id": 29, "name": "Wahlpflichtmodul 5", "ects": 4, "semester_id": 6},
+    {"id": 30, "name": "Wahlpflichtmodul 6", "ects": 4, "semester_id": 6},
+    {"id": 31, "name": "Doing and Designing Research", "ects": 4, "semester_id": 7},
+    {"id": 32, "name": "Digital Relationship Management", "ects": 4, "semester_id": 7},
+    {"id": 33, "name": "Wahlpflichtmodul 7", "ects": 4, "semester_id": 7},
+    {"id": 34, "name": "Wahlpflichtmodul 8", "ects": 4, "semester_id": 7},
+    {"id": 35, "name": "Wahlpflichtmodul 9", "ects": 4, "semester_id": 7},
+    {"id": 36, "name": "Wahlpflichtmodul 10", "ects": 4, "semester_id": 8},
+    {"id": 37, "name": "Wahlpflichtmodul 11", "ects": 4, "semester_id": 8},
+    {"id": 38, "name": "Unternehmensprojekt", "ects": 4, "semester_id": 8},
+    {"id": 39, "name": "Bachelor Thesis", "ects": 12, "semester_id": 8},
 ]
 
 nachweise = [
@@ -39,6 +63,7 @@ nachweise = [
     {"id": 7, "name": "Prüfung 3", "gewicht": 20, "note": None, "modul_id": 18},
     {"id": 8, "name": "Projekt", "gewicht": 50, "note": None, "modul_id": 18},
 ]
+
 
 def beispieldaten_einfuegen():
     """Fügt die Beispieldaten ein, falls die Datenbank noch leer ist."""
