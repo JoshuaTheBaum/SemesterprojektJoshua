@@ -6,7 +6,15 @@
 <p>
     Modulnote:
     {% if note is none %}noch nicht berechenbar{% else %}<strong>{{ note }}</strong>{% endif %}
-    ({{ status }})
+    {% if status == "bestanden" %}
+        <span class="badge bestanden">bestanden</span>
+    {% else %}
+        {% if status == "nicht bestanden" %}
+            <span class="badge nicht-bestanden">nicht bestanden</span>
+        {% else %}
+            <span class="badge offen">offen</span>
+        {% endif %}
+    {% endif %}
 </p>
 
 <table>
@@ -38,7 +46,6 @@
 </table>
 
 <p><a href="{{ url_for('nachweis_neu', id=modul.id) }}">Leistungsnachweis hinzufügen</a></p>
-
 <p><a href="{{ url_for('zielnote_formular', id=modul.id) }}">Zielnoten-Rechner</a></p>
 
 <p><a href="{{ url_for('modul_bearbeiten', id=modul.id) }}">Modul bearbeiten</a></p>

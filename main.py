@@ -38,7 +38,7 @@ def modul_pruefen(name, ects_text):
 
 @app.route("/")
 def index():
-    """Dashboard mit Kennzahlen, Diagramm der Semesterschnitte und Liste aller Semester."""
+    """Dashboard mit Semester-Kacheln, Kennzahlen und Diagramm der Semesterschnitte."""
     with Session() as session:
         alle_semester = session.query(Semester).order_by(Semester.id).all()
         alle_module = session.query(Modul).all()
@@ -46,12 +46,14 @@ def index():
         zeilen = zeilen_erstellen(session, alle_module)
         k = berechnung.kennzahlen(zeilen)
 
-        # Semesterschnitte für das Diagramm sammeln (nur Semester mit Noten)
+        # Pro Semester den Schnitt berechnen (für die Kacheln und das Diagramm)
+        semester_liste = []
         namen = []
         schnitte = []
         for s in alle_semester:
             module_liste = session.query(Modul).filter(Modul.semester_id == s.id).all()
             schnitt = berechnung.semesterschnitt(zeilen_erstellen(session, module_liste))
+            semester_liste.append({"semester": s, "schnitt": schnitt})
             if schnitt is not None:
                 namen.append(s.name)
                 schnitte.append(schnitt)
@@ -61,7 +63,7 @@ def index():
             plot = diagramme.balkendiagramm(namen, schnitte, "Notenentwicklung",
                                             "Semester", "Semesterschnitt")
 
-        return render_template("index.html", semester=alle_semester, k=k, plot=plot)
+        return render_template("index.html", semester_liste=semester_liste, k=k, plot=plot)
 
 
 @app.route("/semester/<int:id>")

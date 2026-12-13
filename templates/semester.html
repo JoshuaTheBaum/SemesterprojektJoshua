@@ -26,10 +26,14 @@
             {% endif %}
         </td>
         <td>
-            {% if z.status == "nicht bestanden" %}
-                <span class="ungenuegend">{{ z.status }}</span>
+            {% if z.status == "bestanden" %}
+                <span class="badge bestanden">bestanden</span>
             {% else %}
-                {{ z.status }}
+                {% if z.status == "nicht bestanden" %}
+                    <span class="badge nicht-bestanden">nicht bestanden</span>
+                {% else %}
+                    <span class="badge offen">offen</span>
+                {% endif %}
             {% endif %}
         </td>
     </tr>
