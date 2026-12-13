@@ -14,8 +14,24 @@
     <tr>
         <td><a href="{{ url_for('modul_ansicht', id=z.modul.id) }}">{{ z.modul.name }}</a></td>
         <td>{{ z.modul.ects }}</td>
-        <td>{% if z.note is none %}–{% else %}{{ z.note }}{% endif %}</td>
-        <td>{{ z.status }}</td>
+        <td>
+            {% if z.note is none %}
+                –
+            {% else %}
+                {% if z.note < 4 %}
+                    <span class="ungenuegend">{{ z.note }}</span>
+                {% else %}
+                    {{ z.note }}
+                {% endif %}
+            {% endif %}
+        </td>
+        <td>
+            {% if z.status == "nicht bestanden" %}
+                <span class="ungenuegend">{{ z.status }}</span>
+            {% else %}
+                {{ z.status }}
+            {% endif %}
+        </td>
     </tr>
     {% endfor %}
 </table>
@@ -26,5 +42,4 @@
 </p>
 
 <p><a href="{{ url_for('modul_neu', id=semester.id) }}">Modul hinzufügen</a></p>
-
 {% endblock %}

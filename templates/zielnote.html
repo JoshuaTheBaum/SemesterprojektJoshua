@@ -4,7 +4,7 @@
 <h1>Zielnoten-Rechner: {{ modul.name }}</h1>
 
 {% if fehler %}
-<p><strong>{{ fehler }}</strong></p>
+<p class="fehler">{{ fehler }}</p>
 {% endif %}
 
 <form action="{{ url_for('zielnote_berechnen', id=modul.id) }}" method="post">

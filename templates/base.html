@@ -3,14 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <title>{% block title %}GradeView{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     <nav>
-        <a href="{{ url_for('index') }}">Dashboard</a> |
+        <a href="{{ url_for('index') }}">Dashboard</a>
         <a href="{{ url_for('auswertung') }}">Auswertungen</a>
     </nav>
     <main>
         {% block content %}{% endblock %}
     </main>
+    <footer>
+        {% block footer %}GradeView – Semesterprojekt Programmieren 2, FHGR{% endblock %}
+    </footer>
 </body>
 </html>
