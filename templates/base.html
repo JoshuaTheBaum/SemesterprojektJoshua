@@ -7,14 +7,27 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <!-- Navigation: auf jeder Seite gleich -->
+    <!-- Navigation: Links nur für angemeldete Benutzer, rechts Name und Logout -->
     <nav>
+        {% if session.benutzer_name %}
         <a href="{{ url_for('index') }}">Dashboard</a>
         <a href="{{ url_for('auswertung') }}">Auswertungen</a>
+        <span class="benutzer">
+            Angemeldet als {{ session.benutzer_name }}
+            <a href="{{ url_for('logout') }}">Logout</a>
+        </span>
+        {% else %}
+        <span class="logo">GradeView</span>
+        {% endif %}
     </nav>
 
     <!-- Hier fügt jede Seite ihren eigenen Inhalt ein (block content) -->
     <main>
+        <!-- Rückmeldungen (Flash-Messages), z. B. nach dem Speichern -->
+        {% for meldung in get_flashed_messages() %}
+        <p class="meldung">{{ meldung }}</p>
+        {% endfor %}
+
         {% block content %}{% endblock %}
     </main>
 

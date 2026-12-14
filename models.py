@@ -3,9 +3,10 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy import Column, Integer, String, Float
+import config
 
 # Datenbank-Verbindung herstellen
-engine = create_engine("sqlite:///gradeview.db")
+engine = create_engine(config.DATENBANK_URL)
 
 # Basisklasse für die Datenklassen
 Base = declarative_base()
@@ -41,6 +42,16 @@ class Leistungsnachweis(Base):
     note = Column(Float)
     # Verknüpfung zum Modul über dessen id (ohne ForeignKey)
     modul_id = Column(Integer)
+
+
+
+class Benutzer(Base):
+    """Datenklasse für die Tabelle 'benutzer'."""
+    __tablename__ = "benutzer"
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
+    # Nur der Hash des Passworts wird gespeichert, nie das Passwort selbst (Folie 06)
+    passwort_hash = Column(String)
 
 
 # Tabellen erzeugen, falls sie noch nicht existieren

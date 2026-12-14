@@ -1,6 +1,7 @@
 """Beispieldaten für GradeView und Funktion zum Einfügen in die leere Datenbank."""
 
-from models import Session, Semester, Modul, Leistungsnachweis
+from werkzeug.security import generate_password_hash
+from models import Session, Semester, Modul, Leistungsnachweis, Benutzer
 
 # Beispieldaten als Listen von Dicts (Studienplan Digital Business Management)
 semester = [
@@ -91,4 +92,20 @@ def beispieldaten_einfuegen():
 
         # Alle Objekte auf einmal speichern
         session.add_all(objekte)
+        session.commit()
+
+
+def testbenutzer_einfuegen():
+    """Legt ein Testkonto an, falls es noch keinen Benutzer gibt.
+
+    Zugangsdaten des Testkontos: Benutzername "demo", Passwort "demo1234".
+    """
+    with Session() as session:
+        # Wenn schon ein Benutzer existiert, nichts tun
+        if session.query(Benutzer).first() is not None:
+            return
+
+        # Passwort nur als Hash speichern (Folie 06)
+        passwort_hash = generate_password_hash("demo1234", method="pbkdf2:sha256")
+        session.add_all([Benutzer(name="demo", passwort_hash=passwort_hash)])
         session.commit()

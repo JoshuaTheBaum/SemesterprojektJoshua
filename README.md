@@ -45,9 +45,13 @@ Die Webapp heisst GradeView. Studierende erfassen darin pro Modul ihre Leistungs
 - **Kein Datum bei Semestern und Leistungsnachweisen:** Für keine Berechnung nötig, darum weggelassen.
 - **Semester fest vorgegeben:** Die acht Semester und Pflichtmodule entsprechen dem Studienplan und werden beim ersten Start als Beispieldaten angelegt. Module und Leistungsnachweise lassen sich in der App frei erfassen, bearbeiten und löschen.
 - **Gewichtung höchstens 100 %:** Leistungsnachweise werden einzeln nacheinander erfasst. Darum prüft die App beim Speichern, dass die Gewichtungen zusammen nicht über 100 % kommen. Eine Modulnote wird erst angezeigt, wenn genau 100 % erreicht und alle Noten eingetragen sind.
+- **Login ohne Zusatzbibliothek:** Die Anmeldung nutzt die `session` von Flask (Session-Cookie) und `werkzeug.security` zum Hashen der Passwörter. Beides gehört bereits zu Flask, darum braucht es keine zusätzliche Bibliothek wie Flask-Login. Passwörter werden mit PBKDF2 gehasht, wie in Folie 06 empfohlen.
 - **CSV-Export:** war als optional geplant und wurde nicht umgesetzt.
 
 ## Funktionen
+- Konto erstellen, anmelden und abmelden; ohne Anmeldung ist nur die Login-Seite erreichbar
+- Passwörter werden nur als Hash gespeichert, nie im Klartext
+- Rückmeldungen nach dem Anmelden, Speichern und Löschen (Flash-Messages)
 - Module erfassen, bearbeiten und löschen (beim Löschen werden die zugehörigen Leistungsnachweise mitgelöscht)
 - Leistungsnachweise mit Gewichtung und Note erfassen, bearbeiten und löschen; die Note kann leer bleiben, solange sie noch offen ist
 - Automatische Berechnung der gewichteten Modulnote
@@ -71,6 +75,8 @@ Die App hat sieben dynamische Ansichten:
 | Formular Leistungsnachweis | `/modul/<id>/nachweis/neu`, `/nachweis/<id>/bearbeiten` | Bezeichnung, Gewichtung und Note erfassen oder ändern |
 | Zielnoten-Rechner | `/modul/<id>/zielnote` | Wunschnote eingeben, benötigte Note wird berechnet |
 | Auswertungen | `/auswertung` | Diagramme «Modulnoten im Vergleich» und «Module nach Status» |
+
+Dazu kommen die Seiten **Login** (`/login`) und **Registrieren** (`/registrieren`) sowie `/logout` zum Abmelden.
 
 Gelöscht wird über `/modul/<id>/loeschen` und `/nachweis/<id>/loeschen` (nur per POST-Formular).
 
@@ -98,9 +104,14 @@ erDiagram
         float note "leer = offen"
         int modul_id
     }
+    BENUTZER {
+        int id PK
+        string name
+        string passwort_hash
+    }
 ```
 
-Die Verknüpfung läuft über die Spalten `semester_id` und `modul_id`, die die `id` des Semesters bzw. Moduls enthalten.
+Die Verknüpfung läuft über die Spalten `semester_id` und `modul_id`, die die `id` des Semesters bzw. Moduls enthalten. Die Tabelle `BENUTZER` speichert die Konten für das Login, vom Passwort nur den Hash.
 
 Eingelesen werden die Daten über Formulare, ausgegeben als HTML-Tabellen, Kacheln mit Kennzahlen und Diagramme.
 
@@ -113,13 +124,16 @@ SemesterprojektJoshua/
 ├── berechnung.py       # Berechnungen: Modulnote, Status, Schnitte, Kennzahlen, Zielnote
 ├── diagramme.py        # Erstellt Plotly-Diagramme als HTML-Snippets
 ├── models.py           # Datenbankverbindung und SQLAlchemy-Datenklassen
-├── daten.py            # Beispieldaten und Einfügen in die leere Datenbank
+├── config.py           # Konfiguration: Datenbankpfad und geheimer Schlüssel für die Session
+├── daten.py            # Beispieldaten und Testkonto für die leere Datenbank
 ├── pyproject.toml      # Abhängigkeiten für uv
 ├── uv.lock
 ├── static/
 │   └── style.css       # Eigenes Stylesheet
 └── templates/
-    ├── base.html               # Basis-Template mit Navigation und Fusszeile
+    ├── base.html               # Basis-Template mit Navigation, Flash-Messages und Fusszeile
+    ├── login.html              # Login
+    ├── registrieren.html       # Konto erstellen
     ├── index.html              # Dashboard
     ├── semester.html           # Semesterübersicht
     ├── modul.html              # Moduldetail
@@ -133,7 +147,9 @@ SemesterprojektJoshua/
 ### Navigation zwischen den Ansichten
 ```mermaid
 flowchart LR
-    D[Dashboard] --> S[Semesterübersicht]
+    L[Login] -- Anmelden --> D[Dashboard]
+    R[Registrieren] --> L
+    D --> S[Semesterübersicht]
     D --> A[Auswertungen]
     S --> M[Moduldetail]
     S --> FM1[Formular: neues Modul]
@@ -162,7 +178,9 @@ sequenceDiagram
     T-->>B: fertige HTML-Seite
 ```
 
-Formulare werden per POST abgeschickt. Nach dem Speichern leitet die App mit `redirect` auf eine Ansicht um, damit das Formular beim Neuladen der Seite nicht nochmals abgeschickt wird.
+Vor jeder Anfrage prüft `anmeldung_pruefen()` (mit `@app.before_request`), ob in der Session ein angemeldeter Benutzer steht. Wenn nicht, leitet die App zur Login-Seite um.
+
+Formulare werden per POST abgeschickt. Nach dem Speichern zeigt die App eine Rückmeldung (Flash-Message) und leitet mit `redirect` auf eine Ansicht um, damit das Formular beim Neuladen der Seite nicht nochmals abgeschickt wird.
 
 ## Installation
 
@@ -182,15 +200,19 @@ Formulare werden per POST abgeschickt. Nach dem Speichern leitet die App mit `re
    uv run main.py
    ```
 4. Im Browser öffnen: <http://127.0.0.1:5000>
+5. Mit dem **Testkonto** anmelden (Benutzername `demo`, Passwort `demo1234`) oder über «Jetzt registrieren» ein eigenes Konto erstellen.
 
-Beim ersten Start wird die Datenbank `gradeview.db` mit den Beispieldaten erstellt. Um wieder mit den ursprünglichen Beispieldaten zu starten, den Server mit `Ctrl + C` stoppen, `gradeview.db` löschen und die App neu starten.
+Beim ersten Start wird die Datenbank `gradeview.db` mit den Beispieldaten und dem Testkonto erstellt. Um wieder mit den ursprünglichen Beispieldaten zu starten, den Server mit `Ctrl + C` stoppen, `gradeview.db` löschen und die App neu starten.
 
 Für die Diagramme braucht der Browser eine Internetverbindung, weil Plotly sein JavaScript aus dem Internet lädt.
 
 ## Walkthrough
 
+### Anmelden
+Beim Öffnen der App erscheint die Login-Seite. Mit `demo` / `demo1234` anmelden oder über «Jetzt registrieren» ein Konto erstellen (Passwort mindestens 8 Zeichen, zweimal eingeben). Oben rechts steht danach, wer angemeldet ist, daneben der Link «Logout».
+
 ### 1. Dashboard
-Nach dem Start erscheint das Dashboard. Oben stehen die acht Semester als Kacheln, jeweils mit dem Semesterschnitt (oder «–», wenn es noch keine Noten gibt). Darunter folgen die Kennzahlen: Gesamtschnitt, gesammelte ECTS und die Anzahl bestandener, nicht bestandener und offener Module. Das Diagramm «Notenentwicklung» zeigt den Schnitt jedes Semesters mit Noten.
+Nach dem Anmelden erscheint das Dashboard mit einer Begrüssung. Oben stehen die acht Semester als Kacheln, jeweils mit dem Semesterschnitt (oder «–», wenn es noch keine Noten gibt). Darunter folgen die Kennzahlen: Gesamtschnitt, gesammelte ECTS und die Anzahl bestandener, nicht bestandener und offener Module. Das Diagramm «Notenentwicklung» zeigt den Schnitt jedes Semesters mit Noten.
 
 ### 2. Semester öffnen
 Ein Klick auf eine Semester-Kachel öffnet die Semesterübersicht. Die Tabelle zeigt alle Module mit ECTS, Note und Status. Ungenügende Noten sind rot markiert, der Status ist farbig: grün «bestanden», rot «nicht bestanden», grau «offen». Unter der Tabelle steht der Semesterschnitt.
@@ -198,7 +220,7 @@ Ein Klick auf eine Semester-Kachel öffnet die Semesterübersicht. Die Tabelle z
 *Beispiel:* Im 2. Semester ist Statistik mit 3.5 rot markiert und «nicht bestanden».
 
 ### 3. Modul hinzufügen
-In der Semesterübersicht auf «Modul hinzufügen» klicken, Name und ECTS eingeben und speichern. Das Modul erscheint danach in der Tabelle. «Abbrechen» führt ohne Speichern zurück.
+In der Semesterübersicht auf «Modul hinzufügen» klicken, Name und ECTS eingeben und speichern. Das Modul erscheint danach in der Tabelle, und oben bestätigt eine grüne Meldung das Speichern. «Abbrechen» führt ohne Speichern zurück.
 
 ### 4. Leistungsnachweise erfassen
 Ein Klick auf einen Modulnamen öffnet die Moduldetailseite. Über «Leistungsnachweis hinzufügen» werden Bezeichnung, Gewichtung in Prozent und optional die Note erfasst. Bleibt die Note leer, gilt der Nachweis als offen.
@@ -238,14 +260,15 @@ Alle Berechnungen stehen in `berechnung.py`.
 | Maximal erreichbar | (Σ erreichte Note × Gewicht + 6 × offenes Gewicht) / 100 |
 
 ## Bekannte Einschränkungen
-- Die App ist für eine Person gedacht und hat kein Login.
+- Alle angemeldeten Benutzer sehen und bearbeiten dieselben Daten. Eine Trennung der Noten pro Benutzer gibt es nicht.
+- Der geheime Schlüssel für die Session steht in `config.py`. In einer echten Anwendung gehört er in eine Umgebungsvariable, und die App müsste über HTTPS laufen (Folie 06).
 - Semester lassen sich nicht in der App anlegen, sie kommen aus den Beispieldaten.
 - Gelöscht wird ohne Rückfrage. Eine Bestätigung bräuchte JavaScript, das nicht Teil des Moduls war.
 - Die Zahlenfelder lassen im Browser nur Zahlen zu. Wird diese Prüfung umgangen und Text geschickt, bricht die App mit einem Fehler ab.
 - Die Diagramme brauchen eine Internetverbindung (Plotly wird von einem CDN geladen).
 
 ## Technologien und Quellen
-**Technologien:** Python 3.14, Flask, Jinja2, SQLAlchemy mit SQLite, Plotly Express (mit pandas), HTML und eigenes CSS, uv
+**Technologien:** Python 3.14, Flask, Jinja2, SQLAlchemy mit SQLite, Plotly Express (mit pandas), Werkzeug (Passwort-Hashing, Teil von Flask), HTML und eigenes CSS, uv
 
 **Quellen:**
 - Unterrichtsunterlagen Programmieren 2, FHGR (Folien 01–06)

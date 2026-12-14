@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Konto erstellen</h1>
+
+<!-- Fehlermeldung aus der Eingabeprüfung -->
+{% if fehler %}
+<p class="fehler">{{ fehler }}</p>
+{% endif %}
+
+<!-- Registrierungs-Formular; das Passwort muss zweimal eingegeben werden -->
+<form action="{{ url_for('registrieren_senden') }}" method="post">
+    <p>
+        Benutzername:<br>
+        <input type="text" name="name" value="{{ name }}" required>
+    </p>
+    <p>
+        Passwort (mindestens 8 Zeichen):<br>
+        <input type="password" name="passwort" minlength="8" required>
+    </p>
+    <p>
+        Passwort wiederholen:<br>
+        <input type="password" name="passwort2" minlength="8" required>
+    </p>
+    <input type="submit" value="Konto erstellen">
+    <a class="abbrechen" href="{{ url_for('login') }}">Abbrechen</a>
+</form>
+{% endblock %}

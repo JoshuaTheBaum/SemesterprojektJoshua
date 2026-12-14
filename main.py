@@ -5,16 +5,21 @@ Formulare zum Erfassen/Bearbeiten/Löschen, Zielnoten-Rechner und Auswertungen.
 """
 
 # Funktionen aus Flask und die eigenen Module der App importieren
-from flask import Flask, render_template, request, redirect, url_for
-from models import Session, Semester, Modul, Leistungsnachweis
+from flask import Flask, render_template, request, redirect, url_for, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from models import Session, Semester, Modul, Leistungsnachweis, Benutzer
+import config
 import daten
 import berechnung
 import diagramme
 
-# Flask-App erstellen und beim Start die Beispieldaten einfügen
-# (nur wenn die Datenbank noch leer ist)
+# Flask-App erstellen; der geheime Schlüssel wird für Session und Flash-Messages gebraucht
 app = Flask(__name__)
+app.secret_key = config.SECRET_KEY
+
+# Beim Start Beispieldaten und Testkonto einfügen (nur wenn noch keine vorhanden sind)
 daten.beispieldaten_einfuegen()
+daten.testbenutzer_einfuegen()
 
 
 # ----------------------------------------------------------------------
@@ -63,6 +68,114 @@ def modul_existiert(id):
     """Prüft, ob es ein Modul mit dieser id gibt."""
     with Session() as session:
         return session.query(Modul).filter(Modul.id == id).first() is not None
+
+
+# ----------------------------------------------------------------------
+# Anmeldung: Login, Registrieren und Logout
+# ----------------------------------------------------------------------
+# In diesem Abschnitt heisst die Datenbank-Session "db", damit sie nicht mit
+# "session" von Flask verwechselt wird (Login-Daten im Session-Cookie).
+
+# Seiten, die ohne Anmeldung erreichbar sind ("static" für das Stylesheet)
+OFFENE_SEITEN = ["login", "login_senden", "registrieren", "registrieren_senden", "static"]
+
+
+@app.before_request
+def anmeldung_pruefen():
+    """Leitet zur Login-Seite um, solange niemand angemeldet ist.
+
+    Flask ruft diese Funktion vor jeder Anfrage auf. Nur die Seiten in
+    OFFENE_SEITEN sind ohne Anmeldung erreichbar.
+    """
+    if "benutzer_id" not in session and request.endpoint not in OFFENE_SEITEN:
+        return redirect(url_for("login"))
+
+
+def registrierung_pruefen(db, name, passwort, passwort2):
+    """Prüft die Eingaben der Registrierung (Sanitizing).
+
+    Gibt eine Fehlermeldung zurück oder None, wenn alles in Ordnung ist.
+    """
+    # Pflichtfelder und Länge des Passworts prüfen
+    if name == "" or passwort == "":
+        return "Bitte Benutzername und Passwort eingeben."
+    if len(passwort) < 8:
+        return "Das Passwort muss mindestens 8 Zeichen lang sein."
+    if passwort != passwort2:
+        return "Die beiden Passwörter stimmen nicht überein."
+
+    # Jeder Benutzername darf nur einmal vorkommen
+    if db.query(Benutzer).filter(Benutzer.name == name).first() is not None:
+        return "Dieser Benutzername ist bereits vergeben."
+    return None
+
+
+@app.route("/login")
+def login():
+    """Zeigt das Login-Formular."""
+    return render_template("login.html", name="", fehler=None)
+
+
+@app.route("/login", methods=["POST"])
+def login_senden():
+    """Prüft Benutzername und Passwort und meldet den Benutzer an."""
+    # Formulardaten lesen (beim Passwort zählen auch Leerzeichen, darum kein strip())
+    name = request.form["name"].strip()
+    passwort = request.form["passwort"]
+
+    with Session() as db:
+        # Benutzer suchen und das Passwort mit dem gespeicherten Hash vergleichen
+        benutzer = db.query(Benutzer).filter(Benutzer.name == name).first()
+        if benutzer is None or not check_password_hash(benutzer.passwort_hash, passwort):
+            # Bewusst dieselbe Meldung, damit man nicht erfährt, ob es den Namen gibt
+            return render_template("login.html", name=name,
+                                   fehler="Benutzername oder Passwort ist falsch.")
+
+        # Anmeldung im Session-Cookie merken (Folie 06: authenticated session)
+        session["benutzer_id"] = benutzer.id
+        session["benutzer_name"] = benutzer.name
+
+    # Begrüssung anzeigen und weiter zum Dashboard
+    flash(f"Willkommen, {name}!")
+    return redirect(url_for("index"))
+
+
+@app.route("/registrieren")
+def registrieren():
+    """Zeigt das Formular zum Erstellen eines Kontos."""
+    return render_template("registrieren.html", name="", fehler=None)
+
+
+@app.route("/registrieren", methods=["POST"])
+def registrieren_senden():
+    """Erstellt ein neues Benutzerkonto mit gehashtem Passwort."""
+    # Formulardaten lesen
+    name = request.form["name"].strip()
+    passwort = request.form["passwort"]
+    passwort2 = request.form["passwort2"]
+
+    with Session() as db:
+        # Eingaben prüfen; bei einem Fehler das Formular mit Meldung erneut zeigen
+        fehler = registrierung_pruefen(db, name, passwort, passwort2)
+        if fehler is not None:
+            return render_template("registrieren.html", name=name, fehler=fehler)
+
+        # Passwort nie im Klartext speichern, sondern nur den Hash (Folie 06)
+        passwort_hash = generate_password_hash(passwort, method="pbkdf2:sha256")
+        db.add_all([Benutzer(name=name, passwort_hash=passwort_hash)])
+        db.commit()
+
+    # Rückmeldung anzeigen und weiter zum Login
+    flash("Konto erstellt. Du kannst dich jetzt anmelden.")
+    return redirect(url_for("login"))
+
+
+@app.route("/logout")
+def logout():
+    """Meldet den Benutzer ab, indem die Session gelöscht wird."""
+    session.clear()
+    flash("Du wurdest abgemeldet.")
+    return redirect(url_for("login"))
 
 
 # ----------------------------------------------------------------------
@@ -177,8 +290,9 @@ def modul_neu_speichern(id):
         session.add_all([Modul(name=name, ects=int(ects_text), semester_id=id)])
         session.commit()
 
-    # Nach dem Speichern umleiten, damit das Formular beim Neuladen
-    # der Seite nicht nochmals abgeschickt wird
+    # Rückmeldung anzeigen (Flash-Message) und umleiten, damit das Formular
+    # beim Neuladen der Seite nicht nochmals abgeschickt wird
+    flash(f"Modul «{name}» wurde gespeichert.")
     return redirect(url_for("semester_ansicht", id=id))
 
 
@@ -217,7 +331,8 @@ def modul_bearbeiten_speichern(id):
             {"name": name, "ects": int(ects_text)})
         session.commit()
 
-    # Zurück zur Moduldetailseite
+    # Rückmeldung anzeigen und zurück zur Moduldetailseite
+    flash("Die Änderungen am Modul wurden gespeichert.")
     return redirect(url_for("modul_ansicht", id=id))
 
 
@@ -238,7 +353,8 @@ def modul_loeschen(id):
         session.query(Modul).filter(Modul.id == id).delete()
         session.commit()
 
-    # Zurück zur Semesterübersicht
+    # Rückmeldung anzeigen und zurück zur Semesterübersicht
+    flash("Das Modul wurde gelöscht.")
     return redirect(url_for("semester_ansicht", id=semester_id))
 
 
@@ -336,7 +452,8 @@ def nachweis_neu_speichern(id):
                                            note=note_umwandeln(note_text), modul_id=id)])
         session.commit()
 
-    # Nach dem Speichern zurück zur Moduldetailseite
+    # Rückmeldung anzeigen und zurück zur Moduldetailseite
+    flash(f"Leistungsnachweis «{name}» wurde gespeichert.")
     return redirect(url_for("modul_ansicht", id=id))
 
 
@@ -391,7 +508,8 @@ def nachweis_bearbeiten_speichern(id):
             {"name": name, "gewicht": int(gewicht_text), "note": note_umwandeln(note_text)})
         session.commit()
 
-    # Zurück zur Moduldetailseite
+    # Rückmeldung anzeigen und zurück zur Moduldetailseite
+    flash("Die Änderungen am Leistungsnachweis wurden gespeichert.")
     return redirect(url_for("modul_ansicht", id=modul_id))
 
 
@@ -409,7 +527,8 @@ def nachweis_loeschen(id):
         session.query(Leistungsnachweis).filter(Leistungsnachweis.id == id).delete()
         session.commit()
 
-    # Zurück zur Moduldetailseite
+    # Rückmeldung anzeigen und zurück zur Moduldetailseite
+    flash("Der Leistungsnachweis wurde gelöscht.")
     return redirect(url_for("modul_ansicht", id=modul_id))
 
 

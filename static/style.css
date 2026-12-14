@@ -77,7 +77,8 @@ td form {
 
 /* Formulare */
 input[type="text"],
-input[type="number"] {
+input[type="number"],
+input[type="password"] {
     padding: 6px 10px;
     border: 1px solid #c4c9d1;
     border-radius: 4px;
@@ -191,4 +192,29 @@ footer {
 /* Abbrechen-Link neben dem Speichern-Knopf */
 .abbrechen {
     margin-left: 12px;
+}
+
+/* Angemeldeter Benutzer rechts in der Navigation */
+.benutzer {
+    float: right;
+    color: #c9d6e8;
+}
+
+.benutzer a {
+    margin-left: 8px;
+    margin-right: 0;
+}
+
+/* Schriftzug in der Navigation, solange niemand angemeldet ist */
+.logo {
+    color: white;
+    font-weight: bold;
+}
+
+/* Rückmeldungen (Flash-Messages) */
+.meldung {
+    color: #1e7a3a;
+    background-color: #e3f4e8;
+    padding: 8px 12px;
+    border-radius: 4px;
 }

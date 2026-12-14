@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Anmelden</h1>
+
+<!-- Fehlermeldung bei falschem Benutzernamen oder Passwort -->
+{% if fehler %}
+<p class="fehler">{{ fehler }}</p>
+{% endif %}
+
+<!-- Login-Formular; das Passwort wird per POST gesendet, nicht in der URL -->
+<form action="{{ url_for('login_senden') }}" method="post">
+    <p>
+        Benutzername:<br>
+        <input type="text" name="name" value="{{ name }}" required>
+    </p>
+    <p>
+        Passwort:<br>
+        <input type="password" name="passwort" required>
+    </p>
+    <input type="submit" value="Anmelden">
+</form>
+
+<p>Noch kein Konto? <a href="{{ url_for('registrieren') }}">Jetzt registrieren</a></p>
+{% endblock %}
